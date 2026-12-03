@@ -19,7 +19,7 @@ public class TicketService {
 
     /** Các bước chuyển trạng thái được phép. */
     static final Map<String, List<String>> CHUYEN = Map.of(
-            "OPEN", List.of("IN_PROGRESS", "CLOSED"),
+            "OPEN", List.of("IN_PROGRESS"),
             "IN_PROGRESS", List.of("RESOLVED"),
             "RESOLVED", List.of("CLOSED", "IN_PROGRESS"),
             "CLOSED", List.of());
@@ -35,7 +35,7 @@ public class TicketService {
         if (page < 0 || size < 1 || size > 50) {
             throw new BadRequestException("page phải >= 0, size từ 1 đến 50");
         }
-        PageRequest p = PageRequest.of(page, size, Sort.by("createdAt").ascending().and(Sort.by("id").ascending()));
+        PageRequest p = PageRequest.of(page, size, Sort.by("createdAt").descending().and(Sort.by("id").descending()));
         return PageResponse.from(ticketRepository.search(status, priority, p).map(TicketResponse::from));
     }
 
@@ -57,12 +57,12 @@ public class TicketService {
 
     public TicketResponse changeStatus(Long id, String moi) {
         Ticket t = tim(id);
-        if (!CHUYEN.get(t.getStatus()).contains(moi)) {
+        if (!CHUYEN.getOrDefault(t.getStatus(), List.of()).contains(moi)) {
             throw new BusinessException(HttpStatus.CONFLICT, "INVALID_TRANSITION",
                     "Không chuyển được từ " + t.getStatus() + " sang " + moi);
         }
         t.setStatus(moi);
-        if (moi.equals("CLOSED")) {
+        if (moi.equals("RESOLVED")) {
             t.setResolvedAt(LocalDateTime.now().withNano(0));
         }
         if (moi.equals("IN_PROGRESS")) {
