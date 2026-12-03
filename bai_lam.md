@@ -25,7 +25,7 @@ Công cụ AI đã dùng: opencode (DeepSeek Flash)
 | 11 | Kiểm tra đầu ra LLM. | AI gợi ý whitelist category/priority, bỏ id trùng, tối đa 3, lấy title từ DB, trim/cắt `replyDraft` 1000. | Sửa: AI gợi ý có thể giữ id dạng số không tồn tại; tôi bỏ, chỉ giữ id có thật trong DB. | `TriageApiTest.traVeDungCauTrucVaLocIdBia`: id 99999 bị loại, id trùng bị bỏ, tối đa 3 bài, category/priority chuẩn hoá chữ hoa. |
 | 12 | Xử lý lỗi và output sai định dạng. | AI gợi ý bóc JSON khỏi markdown, gọi lại đúng 1 lần, lần hai hỏng trả 502; HTTP lỗi/timeout trả 503. | Giữ. Bổ sung không trả 500, không đưa key/stacktrace vào message. | `TriageApiTest.jsonHongLanDauThiGoiLaiMotLan` (2 lần gọi, 200), `jsonHongHaiLanThiTra502`, `llmTraLoiThiTra503`, `inputSaiKhongGoiLlm`. |
 | 13 | Làm tiêu chí nâng cao `(*)`. | AI gợi ý cache `ConcurrentHashMap` 10 phút, retry 429 theo `Retry-After` tối đa 3s, test bằng `com.sun.net.httpserver.HttpServer`. | Giữ; giới hạn cache chỉ lưu kết quả đã validate, key lowercase + trim. | `TriageApiTest.cacheKhongGoiLaiLlm` (2 request, LLM gọi 1 lần) và `gap429ThiChoRoiThuLai` (429 rồi 200, 2 lần gọi). |
-| 14 | Rà soát trước khi push. | AI gợi ý kiểm tra key, build jar, xem lại diff. | Giữ. | `git grep -nE "AIza|gsk_"` → `NO_API_KEY_FOUND`; `.\gradlew.bat bootJar` → BUILD SUCCESSFUL, tạo `build/libs/helpdesk.jar`. |
+| 14 | Rà soát trước khi push. | AI gợi ý kiểm tra key, build jar, xem lại diff. | Giữ. | `git grep` theo mẫu khoá Gemini/Groq → `NO_API_KEY_FOUND`; `.\gradlew.bat bootJar` → BUILD SUCCESSFUL, tạo `build/libs/helpdesk.jar`. |
 
 ## 2. Lỗi đã sửa (Mục 4.1)
 
