@@ -1,5 +1,6 @@
 package vn.rikkei.helpdesk.ai;
 
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -44,6 +45,7 @@ class TriageApiTest {
     private static volatile String firstReplyContent = null;
     private static volatile int firstStatus = -1;
     private static volatile String retryAfter = null;
+    private static volatile boolean missingContent = false;
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) throws IOException {
@@ -64,8 +66,11 @@ class TriageApiTest {
         String content = firstReplyContent != null && call == 1 ? firstReplyContent : replyContent;
 
         if (status == 200) {
-            String json = MAPPER.writeValueAsString(Map.of("choices",
-                    List.of(Map.of("message", Map.of("role", "assistant", "content", content)))));
+            String json = missingContent
+                    ? MAPPER.writeValueAsString(Map.of("choices",
+                            List.of(Map.of("message", Map.of("role", "assistant")))))
+                    : MAPPER.writeValueAsString(Map.of("choices",
+                            List.of(Map.of("message", Map.of("role", "assistant", "content", content)))));
             byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
             exchange.sendResponseHeaders(200, bytes.length);
@@ -90,6 +95,7 @@ class TriageApiTest {
         firstReplyContent = null;
         firstStatus = -1;
         retryAfter = null;
+        missingContent = false;
     }
 
     @AfterAll
@@ -170,6 +176,32 @@ class TriageApiTest {
                 .andExpect(jsonPath("$.error").value("AI_UNAVAILABLE"));
 
         assertEquals(1, CALLS.get());
+    }
+
+    @Test
+    void thieuContentCoiLaBadOutputVaTra502() throws Exception {
+        missingContent = true;
+
+        mvc.perform(post("/api/ai/triage")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body("AI thiếu content", "Nội dung khi response thiếu content.")))
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.error").value("AI_BAD_OUTPUT"));
+
+        assertEquals(2, CALLS.get());
+    }
+
+    @Test
+    void giaTriNgoaiWhitelistThiNullVaCanReview() throws Exception {
+        replyContent = "{\"category\":\"UNKNOWN\",\"priority\":\"SUPER_HIGH\",\"articleIds\":[],\"replyDraft\":\"\"}";
+
+        mvc.perform(post("/api/ai/triage")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body("AI giá trị lạ", "Nội dung có category và priority ngoài whitelist.")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.category").value(nullValue()))
+                .andExpect(jsonPath("$.priority").value(nullValue()))
+                .andExpect(jsonPath("$.needsReview").value(true));
     }
 
     @Test

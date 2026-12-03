@@ -71,15 +71,15 @@ public class LlmClient {
         if (response.statusCode() != 200) {
             throw unavailable();
         }
+        if (response.body() == null) {
+            return null;
+        }
         try {
             JsonNode root = objectMapper.readTree(response.body());
             JsonNode content = root.path("choices").path(0).path("message").path("content");
-            if (!content.isTextual()) {
-                throw unavailable();
-            }
-            return content.asText();
+            return content.isTextual() ? content.asText() : null;
         } catch (JsonProcessingException e) {
-            throw unavailable();
+            return null;
         }
     }
 
